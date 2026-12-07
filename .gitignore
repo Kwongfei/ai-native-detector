@@ -1,0 +1,12 @@
+private/
+*.pt
+*.onnx
+__pycache__/
+.venv/
+.env
+*.env
+*.pth
+*.ckpt
+*.safetensors
+.DS_Store
+drafts/
