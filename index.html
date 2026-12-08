@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-native-detector · 本地专用检测模型框架</title>
+<meta name="description" content="把仓库交给 AI 编程助手，说一句「我要检测 X」，AI 按 AGENTS.md 的流程帮你训出一个本地能用的专用检测模型。">
+<meta name="color-scheme" content="light">
+<style>
+  :root {
+    --bg: #faf9f6;
+    --surface: #ffffff;
+    --ink: #14181f;
+    --muted: #5b6472;
+    --line: #e6e3dc;
+    --blue: #1f4f82;
+    --blue-soft: #e8eef6;
+    --green: #2f7d6d;
+    --orange: #c8813a;
+    --gray: #bdb5a7;
+    --radius: 16px;
+    --max: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  .nav { border-bottom: 1px solid var(--line); background: rgba(250,249,246,.9); }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+  .brand .dot { width: 26px; height: 26px; border-radius: 8px; background: var(--blue); display: inline-flex; align-items: center; justify-content: center; }
+  .nav-links { display: flex; gap: 22px; align-items: center; font-size: 15px; }
+  .nav-links a { color: var(--muted); text-decoration: none; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-links .gh { color: var(--ink); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 16px;
+    text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, background .15s ease; }
+  .btn-primary { background: var(--ink); color: #fff; }
+  .btn-primary:hover { background: #2a3140; }
+  .btn-secondary { background: var(--surface); color: var(--ink); border-color: #d6d2c8; }
+  .btn-secondary:hover { border-color: #a9a498; }
+  .btn-ghost { color: var(--blue); padding-left: 6px; padding-right: 6px; }
+
+  /* hero */
+  .hero { padding: 64px 0 24px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--blue);
+    background: var(--blue-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 20px; }
+  h1 { font-size: clamp(32px, 4.2vw, 50px); line-height: 1.18; letter-spacing: -.02em; margin: 0 0 18px; font-weight: 800; }
+  h1 .hl { color: var(--blue); }
+  .tagline { font-size: 16px; color: var(--muted); margin: 0 0 18px; font-style: italic; }
+  .lead { font-size: 18px; color: #333a45; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px;
+    box-shadow: 0 18px 40px -24px rgba(20,24,31,.25); }
+  .figure img { border-radius: 10px; }
+  .figure figcaption, .caption { font-size: 13.5px; color: var(--muted); margin-top: 10px; padding: 0 6px; line-height: 1.6; }
+
+  /* stat strip under hero */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+  .stat .num { font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .num small { font-size: 22px; font-weight: 600; color: var(--muted); }
+  .stat .lbl { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .stat.accent { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .stat.accent .num small, .stat.accent .lbl { color: #cfdced; }
+
+  /* sections */
+  section { padding: 80px 0; }
+  section.alt { background: #f3f1eb; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .sec-head { max-width: 760px; margin-bottom: 40px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--blue); text-transform: uppercase; margin: 0 0 10px; }
+  h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.25; letter-spacing: -.015em; margin: 0 0 14px; font-weight: 800; }
+  .sec-head p { margin: 0; color: #3b4350; font-size: 18px; }
+
+  /* pain */
+  .pain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card h3 { margin: 14px 0 8px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .icon { width: 42px; height: 42px; border-radius: 12px; background: var(--blue-soft); color: var(--blue); display: inline-flex; align-items: center; justify-content: center; }
+  .evidence { margin-top: 28px; }
+  .evidence h3 { font-size: 17px; margin: 0 0 12px; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 560px; }
+  th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13.5px; color: var(--muted); font-weight: 600; background: #f8f7f3; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.prod td { background: #f2f6fb; font-weight: 600; }
+  .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+
+  /* results bars */
+  .results-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: stretch; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .panel h3 { margin: 0 0 4px; font-size: 18px; }
+  .panel .sub { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+  .bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; align-items: end; height: 280px; border-bottom: 2px solid #d9d5cc; padding: 0 4px; }
+  .bar-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .bar-val { font-weight: 700; font-size: 15px; margin-bottom: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { width: 100%; max-width: 64px; border-radius: 8px 8px 0 0; }
+  .bar-lbl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; padding: 10px 4px 0; text-align: center; font-size: 13.5px; line-height: 1.35; }
+  .bar-lbl span small { display: block; color: var(--muted); font-size: 12px; }
+  .bar-lbl span { white-space: nowrap; }
+  .hbars { display: none; }
+  .c-gray { background: var(--gray); }
+  .c-green { background: var(--green); }
+  .c-orange { background: var(--orange); }
+  .c-blue { background: var(--blue); }
+  .callouts { display: flex; flex-direction: column; gap: 16px; }
+  .callout { border-left: 4px solid var(--line); padding: 4px 0 4px 18px; }
+  .callout.blue { border-color: var(--blue); }
+  .callout.green { border-color: var(--green); }
+  .callout.orange { border-color: var(--orange); }
+  .callout b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .callout p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* flow */
+  .flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; counter-reset: step; }
+  .flow li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 14px 16px; }
+  .flow li::before { counter-increment: step; content: counter(step); display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  .flow li.human::before { background: var(--orange); }
+  .flow h3 { font-size: 16.5px; margin: 0 0 6px; line-height: 1.35; }
+  .flow p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .loop { margin-top: 18px; display: flex; gap: 10px; align-items: center; font-size: 15px; color: #3b4350; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin-top: 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  /* roles */
+  .roles { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px; }
+  .role { border-radius: var(--radius); padding: 28px; border: 1px solid var(--line); background: var(--surface); }
+  .role.ai { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .role h3 { margin: 0 0 16px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  .role ul { margin: 0; padding: 0; list-style: none; }
+  .role li { position: relative; padding-left: 28px; margin-bottom: 12px; }
+  .role li:last-child { margin-bottom: 0; }
+  .role li::before { content: ""; position: absolute; left: 0; top: .55em; width: 16px; height: 16px; border-radius: 50%; background: #f3e3cf; }
+  .role li::after { content: ""; position: absolute; left: 5px; top: .55em; margin-top: 3px; width: 4px; height: 8px; border: solid var(--orange); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .role.ai li::before { background: rgba(255,255,255,.16); }
+  .role.ai li::after { border-color: #fff; }
+  .role .tag { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f3e3cf; color: #8a5520; }
+  .role.ai .tag { background: rgba(255,255,255,.16); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chips span { font-size: 14px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+  .privacy { margin-top: 22px; }
+  .privacy h3 { font-size: 17px; margin: 0 0 10px; }
+  .privacy .chips span { background: var(--surface); border: 1px solid var(--line); color: #333a45; }
+
+  /* quick start */
+  .qs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: qs; }
+  .qs .card { position: relative; }
+  .qs .card::before { counter-increment: qs; content: "0" counter(qs); font-size: 34px; font-weight: 800; color: #d9d3c5; letter-spacing: -.02em; display: block; line-height: 1; }
+  .qs .card h3 { margin-top: 14px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace; font-size: .9em;
+    background: #f1efe9; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+
+  /* repo */
+  .files { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .file { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; text-decoration: none; color: inherit; }
+  .file:hover { border-color: #b9b3a6; }
+  .file .path { font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace; font-size: 15px; color: var(--blue); }
+  .file p { margin: 3px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .file .badge { display: inline-block; font-size: 12px; font-weight: 600; color: #8a5520; background: #f6ead9; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; font-family: inherit; }
+  .file svg { flex: none; margin-top: 3px; color: var(--muted); }
+
+  /* license */
+  .license { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .license .card h3 { margin-top: 0; }
+
+  /* footer */
+  footer { padding: 48px 0; background: var(--ink); color: #c9ced8; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer a { color: #fff; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer .fl { display: flex; gap: 22px; flex-wrap: wrap; }
+
+
+  .nw { white-space: nowrap; }
+  @media (max-width: 720px) {
+    .table-scroll { overflow: visible; border: 0; background: transparent; border-radius: 0; }
+    table { min-width: 0; display: block; }
+    thead { display: none; }
+    tbody { display: grid; gap: 12px; }
+    tbody tr { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    tbody td { display: block; padding: 6px 0; border: 0; text-align: left !important; }
+    tbody td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+    tbody td:first-child { display: block; font-weight: 700; font-size: 16px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+    tbody td:first-child::before { display: none; }
+    tr.prod td { background: transparent; }
+    tbody tr.prod { background: #f2f6fb; border-color: #c9d7ea; }
+  }
+
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+    .results-grid { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 720px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    .nav-links a:not(.gh) { display: none; }
+    .hero { padding: 40px 0 8px; }
+    section { padding: 56px 0; }
+    .stats, .pain-grid, .qs, .roles, .license, .files { grid-template-columns: 1fr; }
+    .stats { gap: 12px; margin-top: 28px; }
+    .stat { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
+    .stat .num { font-size: 32px; min-width: 118px; }
+    .stat .lbl { margin-top: 0; }
+    .flow { grid-template-columns: 1fr; gap: 10px; }
+    .flow li { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding: 14px 16px; }
+    .flow li::before { grid-row: 1 / span 2; margin: 2px 0 0; width: 30px; height: 30px; }
+    .flow h3, .flow p { grid-column: 2; }
+    .panel { padding: 20px 14px; }
+    .bars { gap: 8px; height: 230px; }
+    .bar-lbl { gap: 8px; font-size: 12px; }
+    .bars, .bar-lbl { display: none; }
+    .hbars { display: grid; gap: 12px; margin-top: 6px; }
+    .hbar { display: grid; grid-template-columns: 5.6em 1fr 3.6em; align-items: center; gap: 10px; font-size: 13px; }
+    .hbar .n { line-height: 1.3; white-space: nowrap; }
+    .hbar .n small { display: block; color: var(--muted); font-size: 11.5px; }
+    .hbar .track { height: 22px; background: #f1efe9; border-radius: 6px; overflow: hidden; }
+    .hbar .fill { display: block; height: 100%; border-radius: 6px; }
+    .hbar .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .btn { width: 100%; justify-content: center; }
+    .cta .btn-ghost { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="dot" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg></span>
+      ai-native-detector
+    </a>
+    <nav class="nav-links" aria-label="页面导航">
+      <a href="#pain">问题</a>
+      <a href="#results">结果</a>
+      <a href="#flow">流程</a>
+      <a href="#start">开始</a>
+      <a class="gh" href="https://github.com/Kwongfei/ai-native-detector">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">开源 · AI 编程助手驱动的检测模型流程</span>
+        <h1><span class="nw">通用检测模型，</span><span class="nw">到了你自己的场景，</span><span class="hl nw">常常漏掉大部分目标</span></h1>
+        <p class="tagline" lang="en">Hand this repo to an AI coding assistant, say “I want to detect X,” and it trains a local detector for your own scene.</p>
+        <p class="lead">把这个仓库交给 AI 编程助手（Cursor、Claude Code 等），说一句「我要检测 X」。AI 按 <code>AGENTS.md</code> 的流程，帮你训出一个<strong>本地能用的专用检测模型</strong>。你只做两件事：开头说清楚要检测什么，再给少量样本打标。</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/Kwongfei/ai-native-detector">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            在 GitHub 查看仓库
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Kwongfei/ai-native-detector/blob/main/AGENTS.md">阅读 AGENTS.md 流程</a>
+        </div>
+      </div>
+      <figure class="figure">
+        <img src="assets/same-testset-detections-no-leak.png" width="1680" height="900" alt="柱状图：同一份测试集上，有猫图检出了多少。官方 yolo26m 6/78，官方 yolo11m 13/78，v1 53/78，v2a 55/78，v2b 63/78，生产 v3_3 75/78。">
+        <figcaption>小猫检测是用来验证这套流程的案例。测试集来自私有场景，不随仓库分发。</figcaption>
+      </figure>
+    </div>
+
+    <div class="stats" aria-label="关键结果">
+      <div class="stat">
+        <div class="num">6–13<small>/78</small></div>
+        <div class="lbl">未微调的官方模型，有猫图检出</div>
+      </div>
+      <div class="stat">
+        <div class="num" style="color:var(--green)">53<small>/78</small></div>
+        <div class="lbl">第一版场景微调 v1，有猫图检出</div>
+      </div>
+      <div class="stat accent">
+        <div class="num">75<small>/78</small></div>
+        <div class="lbl">继续迭代后的生产模型，有猫图检出</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAIN -->
+<section id="pain" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">问题</p>
+      <h2>为什么通用模型在你的场景里不够用</h2>
+      <p>通用检测模型是在普通照片上训练的。摄像头从上方往下拍、夜里是红外灰度图、画面压缩重，这些和它训练时见过的照片差得远。要落地，得用这个场景自己的画面做微调。</p>
+    </div>
+    <div class="pain-grid">
+      <div class="card">
+        <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></span>
+        <h3>俯视、固定机位</h3>
+        <p>天花板或高处往下拍，目标的角度和普通平视照片完全不同。</p>
+      </div>
+      <div class="card">
+        <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span>
+        <h3>夜间红外灰度</h3>
+        <p>夜里切换成红外灰度图，颜色信息没有了，通用模型更容易漏检。</p>
+      </div>
+      <div class="card">
+        <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        <h3>画面压缩重</h3>
+        <p>监控视频压缩后细节丢失，和训练时见过的清晰照片差距明显。</p>
+      </div>
+    </div>
+
+    <div class="evidence">
+      <h3>不只是这一个项目：公开记录里也有同样的现象</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>来源</th><th>场景</th><th>未微调的官方模型</th><th>场景微调后</th></tr></thead>
+          <tbody>
+            <tr><td data-label="来源">本项目摄像头</td><td data-label="场景">固定机位摄像头，123 张人工审核测试集，其中 78 张有猫</td><td data-label="未微调的官方模型">官方 <code>yolo26m</code> 检出 6/78<br>官方 <code>yolo11m</code> 检出 13/78</td><td data-label="场景微调后">生产模型 v3_3 检出 75/78</td></tr>
+            <tr><td data-label="来源"><a href="https://huggingface.co/chanubc/overhead-person-yolo11">俯视行人检测</a></td><td data-label="场景">天花板视角，检测人</td><td data-label="未微调的官方模型">官方 <code>yolo11s</code> 召回 0.442，mAP@50 0.506</td><td data-label="场景微调后">召回 0.980，mAP@50 0.991</td></tr>
+            <tr><td data-label="来源"><a href="https://olegmiskoo.medium.com/thorfinnyolo-how-i-lost-to-a-text-prompt-e3247c91f083">ThorfinnYOLO，2026 年 8 月</a></td><td data-label="场景">用手机照片训的 YOLO26，拿到类似监控的画面</td><td data-label="未微调的官方模型">大多数时候检测不到猫</td><td data-label="场景微调后">作者结论：要靠监控场景自己的标注数据，调参、增强、换更大的模型都补不上</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">结果</p>
+      <h2>同一份测试集上的逐版迭代</h2>
+      <p>123 张经过人工审核的摄像头测试集，其中有猫 78 张、无猫 45 张，置信度 0.25。最大的一步，是从官方模型到第一版场景微调 v1。</p>
+    </div>
+    <div class="results-grid">
+      <div class="panel">
+        <h3>有猫图检出</h3>
+        <p class="sub">共 78 张有猫图</p>
+        <div class="bars" role="img" aria-label="有猫图检出：官方 yolo26m 6，官方 yolo11m 13，v1 53，v2a 55，v2b 63，生产 v3_3 75，共 78 张">
+          <div class="bar-col"><div class="bar-val">6/78</div><div class="bar c-gray" style="height:7.7%"></div></div>
+          <div class="bar-col"><div class="bar-val">13/78</div><div class="bar c-gray" style="height:16.7%"></div></div>
+          <div class="bar-col"><div class="bar-val">53/78</div><div class="bar c-green" style="height:67.9%"></div></div>
+          <div class="bar-col"><div class="bar-val">55/78</div><div class="bar c-orange" style="height:70.5%"></div></div>
+          <div class="bar-col"><div class="bar-val">63/78</div><div class="bar c-orange" style="height:80.8%"></div></div>
+          <div class="bar-col"><div class="bar-val">75/78</div><div class="bar c-blue" style="height:96.2%"></div></div>
+        </div>
+        <div class="hbars" role="img" aria-label="有猫图检出：官方 yolo26m 6，官方 yolo11m 13，v1 53，v2a 55，v2b 63，生产 v3_3 75，共 78 张">
+          <div class="hbar"><span class="n">官方 yolo26m<small>未微调</small></span><span class="track"><span class="fill c-gray" style="width:7.7%"></span></span><span class="v">6/78</span></div>
+          <div class="hbar"><span class="n">官方 yolo11m<small>未微调</small></span><span class="track"><span class="fill c-gray" style="width:16.7%"></span></span><span class="v">13/78</span></div>
+          <div class="hbar"><span class="n">v1<small>场景微调</small></span><span class="track"><span class="fill c-green" style="width:67.9%"></span></span><span class="v">53/78</span></div>
+          <div class="hbar"><span class="n">v2a<small>数据迭代</small></span><span class="track"><span class="fill c-orange" style="width:70.5%"></span></span><span class="v">55/78</span></div>
+          <div class="hbar"><span class="n">v2b<small>数据迭代</small></span><span class="track"><span class="fill c-orange" style="width:80.8%"></span></span><span class="v">63/78</span></div>
+          <div class="hbar"><span class="n">生产 v3_3<small>继续迭代</small></span><span class="track"><span class="fill c-blue" style="width:96.2%"></span></span><span class="v">75/78</span></div>
+        </div>
+        <div class="bar-lbl">
+          <span>官方 yolo26m<small>未微调</small></span>
+          <span>官方 yolo11m<small>未微调</small></span>
+          <span>v1<small>场景微调</small></span>
+          <span>v2a<small>数据迭代</small></span>
+          <span>v2b<small>数据迭代</small></span>
+          <span>生产 v3_3<small>继续迭代</small></span>
+        </div>
+      </div>
+      <div class="panel callouts">
+        <div class="callout green">
+          <b>官方 → v1：微调有效的干净对比</b>
+          <p>v1 只用了 72 张训练图，训练集和这 123 张测试图没有硬泄漏。有猫检出从 6/78、13/78 升到 53/78。</p>
+        </div>
+        <div class="callout orange">
+          <b>后续数据迭代：补的是新画面</b>
+          <p>v2 和 v3 前期在这份测试集里有硬泄漏，全集上的继续上升有一部分是模型见过的图。在没有硬泄漏的 18 张有猫图上，v1 和 v2a 只检出 8 张，v3 以后 18 张都检出了。</p>
+        </div>
+        <div class="callout blue">
+          <b>数据不多也能起步</b>
+          <p>同一个固定机位，采集一天、大约 100 张去重后的画面，通常已能看到明显提升；连续采集一周，覆盖白天、夜间和不同姿态后，效果基本稳定。</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="evidence">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>模型</th><th class="num">有猫检出</th><th class="num">框和人工框 IoU≥0.5</th><th class="num">无猫却出框</th></tr></thead>
+          <tbody>
+            <tr><td data-label="模型">官方 yolo26m，未微调</td><td class="num" data-label="有猫检出">6/78</td><td class="num" data-label="框和人工框 IoU≥0.5">5/78</td><td class="num" data-label="无猫却出框">0/45</td></tr>
+            <tr><td data-label="模型">官方 yolo11m，未微调</td><td class="num" data-label="有猫检出">13/78</td><td class="num" data-label="框和人工框 IoU≥0.5">10/78</td><td class="num" data-label="无猫却出框">0/45</td></tr>
+            <tr><td data-label="模型">v1</td><td class="num" data-label="有猫检出">53/78</td><td class="num" data-label="框和人工框 IoU≥0.5">52/78</td><td class="num" data-label="无猫却出框">8/45</td></tr>
+            <tr><td data-label="模型">v2a</td><td class="num" data-label="有猫检出">55/78</td><td class="num" data-label="框和人工框 IoU≥0.5">55/78</td><td class="num" data-label="无猫却出框">5/45</td></tr>
+            <tr><td data-label="模型">v2b</td><td class="num" data-label="有猫检出">63/78</td><td class="num" data-label="框和人工框 IoU≥0.5">59/78</td><td class="num" data-label="无猫却出框">4/45</td></tr>
+            <tr class="prod"><td data-label="模型">生产 v3_3</td><td class="num" data-label="有猫检出">75/78</td><td class="num" data-label="框和人工框 IoU≥0.5">74/78</td><td class="num" data-label="无猫却出框">1/45</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">这份测试集来自私有场景，不能公开，不随仓库分发。它说明的是问题存在和流程有效，不是一份公开基准。更多细节见 <a href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/technical-note.md">技术说明</a>。</p>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section id="flow" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">怎么工作</p>
+      <h2>从一句「我要检测 X」到交付模型</h2>
+      <p>流程写在 <code>AGENTS.md</code> 里，给 AI 编程助手读。每个环节开始时，AI 汇报打算怎么做、为什么；结束时汇报结果和数字。汇报是告知，不是请示。</p>
+    </div>
+    <ol class="flow">
+      <li class="human"><h3>开头问清楚</h3><p>AI 一次问清检测目标、画面来源、机器配置、部署位置和合格标准，写成产出说明，请你确认一次。</p></li>
+      <li><h3>采集并去重</h3><p>AI 准备环境，从目标场景抽帧、去重，覆盖白天、夜间、各种姿态和空画面。</p></li>
+      <li><h3>本地大模型预打标</h3><p>本地视觉大模型判断有没有目标并尽量给框。一致且高置信的当伪标签。</p></li>
+      <li class="human"><h3>少量人工标注</h3><p>AI 优先挑意见不一致、新场景、易误检的样本，每轮几十张，由你确认或改框。</p></li>
+      <li><h3>训练</h3><p>建数据集并检查泄漏。数据少时从小设置开始，发散了 AI 自己调整重跑。</p></li>
+      <li><h3>留出测试集评测</h3><p>在人工标注的留出测试集上，和上一版、未微调的官方模型对比。</p></li>
+      <li><h3>交付模型</h3><p>权重文件、评测报告，以及一条命令就能在本地跑起来的用法说明。</p></li>
+    </ol>
+    <div class="loop">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f4f82" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>
+      <span>评测不达标：AI 分析错在哪类画面，回到采集补数据，或再挑一小批给你标。达标：进入交付。</span>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--orange)"></i>需要你参与</span>
+      <span><i style="background:var(--ink)"></i>AI 自主完成并汇报</span>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section id="roles">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">分工</p>
+      <h2>人做判断，AI 做执行</h2>
+      <p>你随时可以插话改方向，不回复，AI 就按它的判断继续。</p>
+    </div>
+    <div class="roles">
+      <div class="role">
+        <h3>你 <span class="tag">只做两件事</span></h3>
+        <ul>
+          <li>开头回答几个问题：检测什么、画面从哪来、机器配置、模型用在哪</li>
+          <li>给 AI 挑出来的少量样本打标</li>
+        </ul>
+      </div>
+      <div class="role ai">
+        <h3>AI 编程助手 <span class="tag">其余全部</span></h3>
+        <ul>
+          <li>自主完成并自主决策，不把中间步骤推给你确认</li>
+          <li>每个环节汇报打算怎么做、结果如何，然后继续，不等批准</li>
+        </ul>
+        <div class="chips">
+          <span>装环境</span><span>采集</span><span>去重</span><span>本地大模型预打标</span><span>挑样本</span><span>建数据集</span><span>训练</span><span>评测</span><span>迭代</span>
+        </div>
+      </div>
+    </div>
+    <div class="privacy">
+      <h3>碰到隐私或风险，AI 提醒一次，然后默认走更稳妥的做法</h3>
+      <div class="chips">
+        <span>画面默认不离开本机</span>
+        <span>画面里有人不外传</span>
+        <span>密码和 key 不进代码和 git</span>
+        <span>删除数据前先说一声</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK START -->
+<section id="start" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">快速开始</p>
+      <h2>三步开始</h2>
+    </div>
+    <div class="qs">
+      <div class="card">
+        <h3>用 AI 编程助手打开本仓库</h3>
+        <p>克隆 <a href="https://github.com/Kwongfei/ai-native-detector">Kwongfei/ai-native-detector</a>，用 Cursor、Claude Code 等打开。</p>
+      </div>
+      <div class="card">
+        <h3>告诉它要检测什么</h3>
+        <p>例如「我要检测摄像头里的猫」。</p>
+      </div>
+      <div class="card">
+        <h3>确认产出说明，之后交给它</h3>
+        <p>它会先问清楚画面从哪来、机器配置、模型用在哪。你确认产出说明之后，它自己往下做。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REPO -->
+<section id="repo">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">仓库内容</p>
+      <h2>核心是一份给 AI 读的流程说明</h2>
+      <p>用的人也是让 AI 来跑，AI 会按步骤自己写大部分代码，所以仓库不堆简单、复用性不强的脚本。</p>
+    </div>
+    <div class="files">
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/AGENTS.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">AGENTS.md</span><p>给 AI 读的完整流程，这是核心。</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/technical-note.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">docs/technical-note.md</span><p>为什么要在自己的场景上微调，同一测试集上的迭代，以及大概需要多少数据。</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/output_spec.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">docs/output_spec.md</span><p>开头问清楚之后写下的产出说明，模板。</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/STATUS.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">STATUS.md</span><p>进度。换了对话或换了 AI 工具，从这里接着做。</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/tree/main/tools">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <div><span class="path">tools/<span class="badge">预留，尚未放入</span></span><p>计划放配置检查、去重、数据泄漏检查、评测对比、标注页面，以及一个 YOLO 训练脚本。</p></div>
+      </a>
+      <div class="file">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <div><span class="path">private/</span><p>你自己的图片、视频和权重，不进 git。</p></div>
+      </div>
+    </div>
+    <p class="note">默认交付的是检测模型：目标在不在、在哪里。行为分析、某个区域的进出统计，以及其他检测或分析任务，可以在同一条流程上扩展。</p>
+  </div>
+</section>
+
+<!-- LICENSE -->
+<section id="license" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">许可证</p>
+      <h2>文档与流程说明：MIT</h2>
+    </div>
+    <div class="license">
+      <div class="card">
+        <h3>本仓库</h3>
+        <p>本仓库的文档与流程说明以 <a href="https://github.com/Kwongfei/ai-native-detector/blob/main/LICENSE">MIT License</a> 发布。</p>
+      </div>
+      <div class="card">
+        <h3>Ultralytics YOLO</h3>
+        <p>一旦使用 Ultralytics YOLO 的代码、模型或微调权重，需遵守 AGPL-3.0 或购买官方商业许可。</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>ai-native-detector · 本地专用检测模型框架</div>
+    <div class="fl">
+      <a href="https://github.com/Kwongfei/ai-native-detector">仓库</a>
+      <a href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/technical-note.md">技术说明</a>
+      <a href="https://github.com/Kwongfei">GitHub @Kwongfei</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
