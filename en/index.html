@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ai-native-detector · A workflow for training local, scene-specific detectors</title>
+<meta name="description" content="Hand this repo to an AI coding assistant, say “I want to detect X,” and it follows AGENTS.md to train a local detection model for your own scene.">
+<meta name="color-scheme" content="light">
+<link rel="alternate" hreflang="zh-CN" href="https://kwongfei.github.io/ai-native-detector/">
+<link rel="alternate" hreflang="en" href="https://kwongfei.github.io/ai-native-detector/en/">
+<link rel="alternate" hreflang="x-default" href="https://kwongfei.github.io/ai-native-detector/">
+<style>
+  :root {
+    --bg: #faf9f6;
+    --surface: #ffffff;
+    --ink: #14181f;
+    --muted: #5b6472;
+    --line: #e6e3dc;
+    --blue: #1f4f82;
+    --blue-soft: #e8eef6;
+    --green: #2f7d6d;
+    --orange: #c8813a;
+    --gray: #bdb5a7;
+    --radius: 16px;
+    --max: 1120px;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial,
+      "PingFang SC", "Hiragino Sans GB", "Noto Sans CJK SC", "Noto Sans SC", "Microsoft YaHei", sans-serif;
+    font-size: 17px;
+    line-height: 1.7;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: var(--blue); }
+  img { max-width: 100%; height: auto; display: block; }
+  .wrap { max-width: var(--max); margin: 0 auto; padding: 0 24px; }
+
+  /* nav */
+  .nav { border-bottom: 1px solid var(--line); background: rgba(250,249,246,.9); }
+  .nav .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; color: var(--ink); text-decoration: none; letter-spacing: -.01em; }
+  .brand .dot { width: 26px; height: 26px; border-radius: 8px; background: var(--blue); display: inline-flex; align-items: center; justify-content: center; }
+  .nav-links { display: flex; gap: 22px; align-items: center; font-size: 15px; }
+  .nav-links a { color: var(--muted); text-decoration: none; }
+  .nav-links a:hover { color: var(--ink); }
+  .nav-links .gh { color: var(--ink); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+
+  /* language switch */
+  .lang-switch { display: inline-flex; align-items: center; border: 1px solid #d6d2c8; border-radius: 999px; padding: 2px; background: var(--surface); font-size: 13.5px; font-weight: 600; line-height: 1; }
+  .lang-switch a, .lang-switch span { padding: 6px 10px; border-radius: 999px; text-decoration: none; color: var(--muted); white-space: nowrap; }
+  .lang-switch a:hover { color: var(--ink); background: #f1efe9; }
+  .lang-switch [aria-current="page"] { background: var(--ink); color: #fff; }
+  .nav-right { display: flex; align-items: center; gap: 18px; }
+
+  /* buttons */
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 16px;
+    text-decoration: none; border: 1px solid transparent; transition: transform .15s ease, background .15s ease; }
+  .btn-primary { background: var(--ink); color: #fff; }
+  .btn-primary:hover { background: #2a3140; }
+  .btn-secondary { background: var(--surface); color: var(--ink); border-color: #d6d2c8; }
+  .btn-secondary:hover { border-color: #a9a498; }
+  .btn-ghost { color: var(--blue); padding-left: 6px; padding-right: 6px; }
+
+  /* hero */
+  .hero { padding: 64px 0 24px; }
+  .hero-grid { display: grid; grid-template-columns: 1fr 1.12fr; gap: 48px; align-items: center; }
+  .eyebrow { display: inline-flex; align-items: center; gap: 8px; font-size: 14px; font-weight: 600; color: var(--blue);
+    background: var(--blue-soft); padding: 5px 12px; border-radius: 999px; margin-bottom: 20px; }
+  h1 { font-size: clamp(32px, 4.2vw, 50px); line-height: 1.18; letter-spacing: -.02em; margin: 0 0 18px; font-weight: 800; }
+  h1 .hl { color: var(--blue); }
+  .tagline { font-size: 16px; color: var(--muted); margin: 0 0 18px; font-style: italic; }
+  .lead { font-size: 18px; color: #333a45; margin: 0 0 28px; }
+  .cta { display: flex; flex-wrap: wrap; gap: 12px; }
+  .figure { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px;
+    box-shadow: 0 18px 40px -24px rgba(20,24,31,.25); }
+  .figure img { border-radius: 10px; }
+  .figure figcaption, .caption { font-size: 13.5px; color: var(--muted); margin-top: 10px; padding: 0 6px; line-height: 1.6; }
+
+  /* stat strip under hero */
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 44px; }
+  .stat { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 22px 24px; }
+  .stat .num { font-size: 40px; font-weight: 800; letter-spacing: -.02em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat .num small { font-size: 22px; font-weight: 600; color: var(--muted); }
+  .stat .lbl { color: var(--muted); font-size: 15px; margin-top: 6px; }
+  .stat.accent { background: var(--blue); border-color: var(--blue); color: #fff; }
+  .stat.accent .num small, .stat.accent .lbl { color: #cfdced; }
+
+  /* sections */
+  section { padding: 80px 0; }
+  section.alt { background: #f3f1eb; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .sec-head { max-width: 760px; margin-bottom: 40px; }
+  .kicker { font-size: 14px; font-weight: 700; letter-spacing: .08em; color: var(--blue); text-transform: uppercase; margin: 0 0 10px; }
+  h2 { font-size: clamp(26px, 3vw, 36px); line-height: 1.25; letter-spacing: -.015em; margin: 0 0 14px; font-weight: 800; }
+  .sec-head p { margin: 0; color: #3b4350; font-size: 18px; }
+
+  /* pain */
+  .pain-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
+  .card h3 { margin: 14px 0 8px; font-size: 19px; }
+  .card p { margin: 0; color: var(--muted); font-size: 15.5px; }
+  .icon { width: 42px; height: 42px; border-radius: 12px; background: var(--blue-soft); color: var(--blue); display: inline-flex; align-items: center; justify-content: center; }
+  .evidence { margin-top: 28px; }
+  .evidence h3 { font-size: 17px; margin: 0 0 12px; }
+  .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 560px; }
+  th, td { text-align: left; padding: 13px 16px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 13.5px; color: var(--muted); font-weight: 600; background: #f8f7f3; white-space: nowrap; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  tr.prod td { background: #f2f6fb; font-weight: 600; }
+  .note { font-size: 14px; color: var(--muted); margin: 12px 0 0; }
+
+  /* results bars */
+  .results-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 24px; align-items: stretch; }
+  .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 28px; }
+  .panel h3 { margin: 0 0 4px; font-size: 18px; }
+  .panel .sub { margin: 0 0 22px; color: var(--muted); font-size: 14px; }
+  .bars { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; align-items: end; height: 280px; border-bottom: 2px solid #d9d5cc; padding: 0 4px; }
+  .bar-col { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+  .bar-val { font-weight: 700; font-size: 15px; margin-bottom: 6px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bar { width: 100%; max-width: 64px; border-radius: 8px 8px 0 0; }
+  .bar-lbl { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; padding: 10px 4px 0; text-align: center; font-size: 13.5px; line-height: 1.35; }
+  .bar-lbl span small { display: block; color: var(--muted); font-size: 12px; }
+  .bar-lbl span { white-space: nowrap; }
+  .hbars { display: none; }
+  .c-gray { background: var(--gray); }
+  .c-green { background: var(--green); }
+  .c-orange { background: var(--orange); }
+  .c-blue { background: var(--blue); }
+  .callouts { display: flex; flex-direction: column; gap: 16px; }
+  .callout { border-left: 4px solid var(--line); padding: 4px 0 4px 18px; }
+  .callout.blue { border-color: var(--blue); }
+  .callout.green { border-color: var(--green); }
+  .callout.orange { border-color: var(--orange); }
+  .callout b { display: block; font-size: 17px; margin-bottom: 4px; }
+  .callout p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  /* flow */
+  .flow { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 12px; counter-reset: step; }
+  .flow li { position: relative; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 18px 14px 16px; }
+  .flow li::before { counter-increment: step; content: counter(step); display: inline-flex; align-items: center; justify-content: center;
+    width: 30px; height: 30px; border-radius: 50%; background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; margin-bottom: 12px; }
+  .flow li.human::before { background: var(--orange); }
+  .flow h3 { font-size: 16.5px; margin: 0 0 6px; line-height: 1.35; }
+  .flow p { margin: 0; font-size: 14px; color: var(--muted); line-height: 1.55; }
+  .loop { margin-top: 18px; display: flex; gap: 10px; align-items: center; font-size: 15px; color: #3b4350; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; color: var(--muted); margin-top: 14px; }
+  .legend i { display: inline-block; width: 12px; height: 12px; border-radius: 50%; margin-right: 6px; vertical-align: -1px; }
+
+  /* roles */
+  .roles { display: grid; grid-template-columns: 1fr 1.6fr; gap: 20px; }
+  .role { border-radius: var(--radius); padding: 28px; border: 1px solid var(--line); background: var(--surface); }
+  .role.ai { background: var(--blue); color: #fff; border-color: var(--blue); }
+  .role h3 { margin: 0 0 16px; font-size: 22px; display: flex; align-items: center; gap: 10px; }
+  .role ul { margin: 0; padding: 0; list-style: none; }
+  .role li { position: relative; padding-left: 28px; margin-bottom: 12px; }
+  .role li:last-child { margin-bottom: 0; }
+  .role li::before { content: ""; position: absolute; left: 0; top: .55em; width: 16px; height: 16px; border-radius: 50%; background: #f3e3cf; }
+  .role li::after { content: ""; position: absolute; left: 5px; top: .55em; margin-top: 3px; width: 4px; height: 8px; border: solid var(--orange); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+  .role.ai li::before { background: rgba(255,255,255,.16); }
+  .role.ai li::after { border-color: #fff; }
+  .role .tag { font-size: 13px; font-weight: 600; padding: 3px 10px; border-radius: 999px; background: #f3e3cf; color: #8a5520; }
+  .role.ai .tag { background: rgba(255,255,255,.16); color: #fff; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  .chips span { font-size: 14px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); }
+  .privacy { margin-top: 22px; }
+  .privacy h3 { font-size: 17px; margin: 0 0 10px; }
+  .privacy .chips span { background: var(--surface); border: 1px solid var(--line); color: #333a45; }
+
+  /* quick start */
+  .qs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; counter-reset: qs; }
+  .qs .card { position: relative; }
+  .qs .card::before { counter-increment: qs; content: "0" counter(qs); font-size: 34px; font-weight: 800; color: #d9d3c5; letter-spacing: -.02em; display: block; line-height: 1; }
+  .qs .card h3 { margin-top: 14px; }
+  code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace; font-size: .9em;
+    background: #f1efe9; border: 1px solid var(--line); padding: 1px 6px; border-radius: 6px; }
+
+  /* repo */
+  .files { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+  .file { display: flex; gap: 14px; align-items: flex-start; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; text-decoration: none; color: inherit; }
+  .file:hover { border-color: #b9b3a6; }
+  .file .path { font-weight: 700; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Noto Sans Mono CJK SC", monospace; font-size: 15px; color: var(--blue); }
+  .file p { margin: 3px 0 0; color: var(--muted); font-size: 14.5px; line-height: 1.55; }
+  .file .badge { display: inline-block; font-size: 12px; font-weight: 600; color: #8a5520; background: #f6ead9; border-radius: 999px; padding: 1px 8px; margin-left: 6px; vertical-align: 1px; font-family: inherit; }
+  .file svg { flex: none; margin-top: 3px; color: var(--muted); }
+
+  /* license */
+  .license { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .license .card h3 { margin-top: 0; }
+
+  /* footer */
+  footer { padding: 48px 0; background: var(--ink); color: #c9ced8; }
+  footer .wrap { display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; align-items: center; }
+  footer a { color: #fff; text-decoration: none; }
+  footer a:hover { text-decoration: underline; }
+  footer .fl { display: flex; gap: 22px; flex-wrap: wrap; }
+
+
+  .nw { white-space: nowrap; }
+  @media (max-width: 720px) {
+    .table-scroll { overflow: visible; border: 0; background: transparent; border-radius: 0; }
+    table { min-width: 0; display: block; }
+    thead { display: none; }
+    tbody { display: grid; gap: 12px; }
+    tbody tr { display: block; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+    tbody td { display: block; padding: 6px 0; border: 0; text-align: left !important; }
+    tbody td::before { content: attr(data-label); display: block; color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 1px; }
+    tbody td:first-child { display: block; font-weight: 700; font-size: 16px; padding-bottom: 8px; margin-bottom: 4px; border-bottom: 1px solid var(--line); }
+    tbody td:first-child::before { display: none; }
+    tr.prod td { background: transparent; }
+    tbody tr.prod { background: #f2f6fb; border-color: #c9d7ea; }
+  }
+
+  @media (max-width: 980px) {
+    .hero-grid { grid-template-columns: 1fr; gap: 32px; }
+    .results-grid { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: repeat(4, 1fr); }
+  }
+  @media (max-width: 720px) {
+    body { font-size: 16px; }
+    .wrap { padding: 0 18px; }
+    .nav-links a:not(.gh) { display: none; }
+    .nav-right { gap: 12px; }
+    .hero { padding: 40px 0 8px; }
+    section { padding: 56px 0; }
+    .stats, .pain-grid, .qs, .roles, .license, .files { grid-template-columns: 1fr; }
+    .stats { gap: 12px; margin-top: 28px; }
+    .stat { display: flex; align-items: center; gap: 16px; padding: 16px 18px; }
+    .stat .num { font-size: 32px; min-width: 118px; }
+    .stat .lbl { margin-top: 0; }
+    .flow { grid-template-columns: 1fr; gap: 10px; }
+    .flow li { display: grid; grid-template-columns: 34px 1fr; column-gap: 12px; padding: 14px 16px; }
+    .flow li::before { grid-row: 1 / span 2; margin: 2px 0 0; width: 30px; height: 30px; }
+    .flow h3, .flow p { grid-column: 2; }
+    .panel { padding: 20px 14px; }
+    .bars { gap: 8px; height: 230px; }
+    .bar-lbl { gap: 8px; font-size: 12px; }
+    .bars, .bar-lbl { display: none; }
+    .hbars { display: grid; gap: 12px; margin-top: 6px; }
+    .hbar { display: grid; grid-template-columns: 5.6em 1fr 3.6em; align-items: center; gap: 10px; font-size: 13px; }
+    .hbar .n { line-height: 1.3; white-space: nowrap; }
+    .hbar { grid-template-columns: 7.6em 1fr 3.4em; }
+    .hbar .n small { display: block; color: var(--muted); font-size: 11.5px; }
+    .hbar .track { height: 22px; background: #f1efe9; border-radius: 6px; overflow: hidden; }
+    .hbar .fill { display: block; height: 100%; border-radius: 6px; }
+    .hbar .v { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .btn { width: 100%; justify-content: center; }
+    .cta .btn-ghost { width: auto; }
+  }
+</style>
+</head>
+<body>
+
+<header class="nav">
+  <div class="wrap">
+    <a class="brand" href="#top">
+      <span class="dot" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg></span>
+      ai-native-detector
+    </a>
+    <div class="nav-right">
+    <nav class="nav-links" aria-label="Page sections">
+      <a href="#pain">Problem</a>
+      <a href="#results">Results</a>
+      <a href="#flow">Workflow</a>
+      <a href="#start">Get started</a>
+      <a class="gh" href="https://github.com/Kwongfei/ai-native-detector">
+        <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        GitHub
+      </a>
+    </nav>
+      <div class="lang-switch" role="group" aria-label="语言 / Language">
+        <a href="../" lang="zh-CN" hreflang="zh-CN">中文</a>
+        <span aria-current="page" lang="en">EN</span>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main id="top">
+
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap">
+    <div class="hero-grid">
+      <div>
+        <span class="eyebrow">Open source · A detection-model workflow run by an AI coding assistant</span>
+        <h1>Stock detectors often <span class="hl">miss most of the targets</span> in your own scene</h1>
+        <p class="lead">Give this repo to an AI coding assistant such as Cursor or Claude Code and say “I want to detect X.” It follows the workflow in <code>AGENTS.md</code> and trains a <strong>custom detection model that runs locally</strong>. You only do two things: say what you want to detect at the start, and label a few samples the AI picks.</p>
+        <div class="cta">
+          <a class="btn btn-primary" href="https://github.com/Kwongfei/ai-native-detector">
+            <svg width="18" height="18" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+            View on GitHub
+          </a>
+          <a class="btn btn-secondary" href="https://github.com/Kwongfei/ai-native-detector/blob/main/AGENTS.md">Read the AGENTS.md workflow</a>
+        </div>
+      </div>
+      <figure class="figure">
+        <img src="../assets/chart-en-annotated.png" width="1600" height="980" alt="Bar chart: cat frames detected on the same test set. Stock yolo26m 6/78, stock yolo11m 13/78, v1 53/78, v2a 55/78, v2b 63/78, production v3_3 75/78. Stock to v1 is a clean comparison with no train/test overlap; v2/v3 leaked into this test set, read with care.">
+        <figcaption>Cat detection is the case study for this workflow. The test set comes from a private scene and is not shipped with the repo.</figcaption>
+      </figure>
+    </div>
+
+    <div class="stats" aria-label="Key results">
+      <div class="stat">
+        <div class="num">6–13<small>/78</small></div>
+        <div class="lbl">Stock models, not fine-tuned: cat frames detected</div>
+      </div>
+      <div class="stat">
+        <div class="num" style="color:var(--green)">53<small>/78</small></div>
+        <div class="lbl">v1, first fine-tune on this scene: cat frames detected</div>
+      </div>
+      <div class="stat accent">
+        <div class="num">75<small>/78</small></div>
+        <div class="lbl">Production model after further iterations: cat frames detected</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- PAIN -->
+<section id="pain" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">The problem</p>
+      <h2>Why a general model falls short in your scene</h2>
+      <p>General detection models are trained on ordinary photos. A camera that looks down from above, switches to grayscale infrared at night, and records heavily compressed video looks nothing like those photos. To make it work in practice, you fine-tune it on footage from that scene.</p>
+    </div>
+    <div class="pain-grid">
+      <div class="card">
+        <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg></span>
+        <h3>Overhead, fixed camera</h3>
+        <p>Shot from a ceiling or high mount, the target appears at an angle that ordinary eye-level photos rarely show.</p>
+      </div>
+      <div class="card">
+        <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></span>
+        <h3>Night-time infrared</h3>
+        <p>At night the camera switches to grayscale infrared. Without color, a general model is even more likely to miss the target.</p>
+      </div>
+      <div class="card">
+        <span class="icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        <h3>Heavy compression</h3>
+        <p>Compression strips detail from surveillance video, leaving a big gap from the sharp photos the model was trained on.</p>
+      </div>
+    </div>
+
+    <div class="evidence">
+      <h3>Not just this project: public write-ups show the same pattern</h3>
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Source</th><th>Scene</th><th>Stock model, not fine-tuned</th><th>After fine-tuning on the scene</th></tr></thead>
+          <tbody>
+            <tr><td data-label="Source">This project’s camera</td><td data-label="Scene">Fixed camera; 123 human-reviewed test frames, 78 with a cat</td><td data-label="Stock model, not fine-tuned">Stock <code>yolo26m</code>: 6/78<br>Stock <code>yolo11m</code>: 13/78</td><td data-label="After fine-tuning on the scene">Production v3_3: 75/78</td></tr>
+            <tr><td data-label="Source"><a href="https://huggingface.co/chanubc/overhead-person-yolo11">Overhead person detection</a></td><td data-label="Scene">Ceiling view, detecting people</td><td data-label="Stock model, not fine-tuned">Stock <code>yolo11s</code>: recall 0.442, mAP@50 0.506</td><td data-label="After fine-tuning on the scene">Recall 0.980, mAP@50 0.991</td></tr>
+            <tr><td data-label="Source"><a href="https://olegmiskoo.medium.com/thorfinnyolo-how-i-lost-to-a-text-prompt-e3247c91f083">ThorfinnYOLO, August 2026</a></td><td data-label="Scene">YOLO26 trained on phone photos, then run on surveillance-like footage</td><td data-label="Stock model, not fine-tuned">Usually fails to detect the cat</td><td data-label="After fine-tuning on the scene">The author’s conclusion: it takes labeled data from the surveillance scene itself; tuning, augmentation and a bigger model don’t close the gap</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section id="results">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Results</p>
+      <h2>Version by version on the same test set</h2>
+      <p>One test set of 123 human-reviewed camera frames: 78 with a cat, 45 without, confidence 0.25. The biggest jump is from the stock models to v1, the first model fine-tuned on this scene.</p>
+    </div>
+    <div class="results-grid">
+      <div class="panel">
+        <h3>Cat frames detected</h3>
+        <p class="sub">Out of 78 frames with a cat</p>
+        <div class="bars" role="img" aria-label="Cat frames detected: stock yolo26m 6, stock yolo11m 13, v1 53, v2a 55, v2b 63, production v3_3 75, out of 78">
+          <div class="bar-col"><div class="bar-val">6/78</div><div class="bar c-gray" style="height:7.7%"></div></div>
+          <div class="bar-col"><div class="bar-val">13/78</div><div class="bar c-gray" style="height:16.7%"></div></div>
+          <div class="bar-col"><div class="bar-val">53/78</div><div class="bar c-green" style="height:67.9%"></div></div>
+          <div class="bar-col"><div class="bar-val">55/78</div><div class="bar c-orange" style="height:70.5%"></div></div>
+          <div class="bar-col"><div class="bar-val">63/78</div><div class="bar c-orange" style="height:80.8%"></div></div>
+          <div class="bar-col"><div class="bar-val">75/78</div><div class="bar c-blue" style="height:96.2%"></div></div>
+        </div>
+        <div class="hbars" role="img" aria-label="Cat frames detected: stock yolo26m 6, stock yolo11m 13, v1 53, v2a 55, v2b 63, production v3_3 75, out of 78">
+          <div class="hbar"><span class="n">Stock yolo26m<small>not fine-tuned</small></span><span class="track"><span class="fill c-gray" style="width:7.7%"></span></span><span class="v">6/78</span></div>
+          <div class="hbar"><span class="n">Stock yolo11m<small>not fine-tuned</small></span><span class="track"><span class="fill c-gray" style="width:16.7%"></span></span><span class="v">13/78</span></div>
+          <div class="hbar"><span class="n">v1<small>fine-tuned</small></span><span class="track"><span class="fill c-green" style="width:67.9%"></span></span><span class="v">53/78</span></div>
+          <div class="hbar"><span class="n">v2a<small>more data</small></span><span class="track"><span class="fill c-orange" style="width:70.5%"></span></span><span class="v">55/78</span></div>
+          <div class="hbar"><span class="n">v2b<small>more data</small></span><span class="track"><span class="fill c-orange" style="width:80.8%"></span></span><span class="v">63/78</span></div>
+          <div class="hbar"><span class="n">Production v3_3<small>more data</small></span><span class="track"><span class="fill c-blue" style="width:96.2%"></span></span><span class="v">75/78</span></div>
+        </div>
+        <div class="bar-lbl">
+          <span>Stock yolo26m<small>not fine-tuned</small></span>
+          <span>Stock yolo11m<small>not fine-tuned</small></span>
+          <span>v1<small>fine-tuned</small></span>
+          <span>v2a<small>more data</small></span>
+          <span>v2b<small>more data</small></span>
+          <span>Production v3_3<small>more data</small></span>
+        </div>
+      </div>
+      <div class="panel callouts">
+        <div class="callout green">
+          <b>Stock → v1: a clean comparison that shows fine-tuning works</b>
+          <p>v1 was trained on just 72 frames, and its training set does not overlap with these 123 test frames. Cat frames detected went from 6/78 and 13/78 up to 53/78.</p>
+        </div>
+        <div class="callout orange">
+          <b>Later data iterations: filling in new kinds of frames</b>
+          <p>Early v2 and v3 training data leaked into this test set, so part of the later rise on the full set comes from frames the model had already seen. On the 18 cat frames with no leakage, v1 and v2a found only 8, while v3 and later found all 18.</p>
+        </div>
+        <div class="callout blue">
+          <b>You don’t need much data to start</b>
+          <p>For one fixed camera, a day of collection, about 100 deduplicated frames, usually shows a clear improvement. After about a week of collection covering day, night and different poses, results mostly level off.</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="evidence">
+      <div class="table-scroll">
+        <table>
+          <thead><tr><th>Model</th><th class="num">Cat frames detected</th><th class="num">Box IoU ≥ 0.5 with human box</th><th class="num">Box on a no-cat frame</th></tr></thead>
+          <tbody>
+            <tr><td data-label="Model">Stock yolo26m, not fine-tuned</td><td class="num" data-label="Cat frames detected">6/78</td><td class="num" data-label="Box IoU ≥ 0.5 with human box">5/78</td><td class="num" data-label="Box on a no-cat frame">0/45</td></tr>
+            <tr><td data-label="Model">Stock yolo11m, not fine-tuned</td><td class="num" data-label="Cat frames detected">13/78</td><td class="num" data-label="Box IoU ≥ 0.5 with human box">10/78</td><td class="num" data-label="Box on a no-cat frame">0/45</td></tr>
+            <tr><td data-label="Model">v1</td><td class="num" data-label="Cat frames detected">53/78</td><td class="num" data-label="Box IoU ≥ 0.5 with human box">52/78</td><td class="num" data-label="Box on a no-cat frame">8/45</td></tr>
+            <tr><td data-label="Model">v2a</td><td class="num" data-label="Cat frames detected">55/78</td><td class="num" data-label="Box IoU ≥ 0.5 with human box">55/78</td><td class="num" data-label="Box on a no-cat frame">5/45</td></tr>
+            <tr><td data-label="Model">v2b</td><td class="num" data-label="Cat frames detected">63/78</td><td class="num" data-label="Box IoU ≥ 0.5 with human box">59/78</td><td class="num" data-label="Box on a no-cat frame">4/45</td></tr>
+            <tr class="prod"><td data-label="Model">Production v3_3</td><td class="num" data-label="Cat frames detected">75/78</td><td class="num" data-label="Box IoU ≥ 0.5 with human box">74/78</td><td class="num" data-label="Box on a no-cat frame">1/45</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">The test set comes from a private scene, cannot be made public, and is not shipped with the repo. It shows that the problem exists and that the workflow works; it is not a public benchmark. More detail is in the <a href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/technical-note.md">technical note</a>.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FLOW -->
+<section id="flow" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">How it works</p>
+      <h2>From “I want to detect X” to a delivered model</h2>
+      <p>The workflow lives in <code>AGENTS.md</code>, written for an AI coding assistant to read. At the start of each step the AI reports what it plans to do and why; at the end it reports the results and the numbers. These reports keep you informed. They aren’t requests for approval.</p>
+    </div>
+    <ol class="flow">
+      <li class="human"><h3>Setup questions</h3><p>The AI asks once about the target, where the footage comes from, your hardware, where the model will run, and what counts as good enough. It writes this up as an output spec for you to confirm once.</p></li>
+      <li><h3>Collect and deduplicate</h3><p>The AI sets up the environment, then pulls and deduplicates frames from the target scene, covering day, night, different poses and empty frames.</p></li>
+      <li><h3>Pre-label with a local model</h3><p>A local vision-language model decides whether the target is present and draws a box where it can. Frames where the models agree with high confidence become pseudo-labels.</p></li>
+      <li class="human"><h3>Label a few samples</h3><p>The AI picks the frames where models disagree, new scenes and likely false positives, a few dozen per round. You confirm or correct the boxes.</p></li>
+      <li><h3>Train</h3><p>It builds the dataset and checks for leakage. With little data it starts from a small setup. If training diverges, the AI adjusts and reruns it.</p></li>
+      <li><h3>Evaluate on a held-out set</h3><p>On a human-labeled, held-out test set, it compares against the previous version and the stock model.</p></li>
+      <li><h3>Deliver the model</h3><p>The model weights, an evaluation report, and instructions for running it locally with a single command.</p></li>
+    </ol>
+    <div class="loop">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#1f4f82" stroke-width="2" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 21v-5h5"/></svg>
+      <span>If evaluation falls short, the AI works out which kinds of frames fail and goes back to collect more data, or picks another small batch for you to label. If it passes, it moves on to delivery.</span>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--orange)"></i>Needs you</span>
+      <span><i style="background:var(--ink)"></i>AI does it and reports back</span>
+    </div>
+  </div>
+</section>
+
+<!-- ROLES -->
+<section id="roles">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Who does what</p>
+      <h2>You make the calls, the AI does the work</h2>
+      <p>You can step in and change direction at any time. If you don’t reply, the AI carries on with its own judgment.</p>
+    </div>
+    <div class="roles">
+      <div class="role">
+        <h3>You <span class="tag">Only two things</span></h3>
+        <ul>
+          <li>Answer a few questions at the start: what to detect, where the footage comes from, your hardware, and where the model will run</li>
+          <li>Label a small set of samples the AI picks</li>
+        </ul>
+      </div>
+      <div class="role ai">
+        <h3>AI coding assistant <span class="tag">Everything else</span></h3>
+        <ul>
+          <li>Does the work and makes the decisions itself, without handing intermediate steps back to you for confirmation</li>
+          <li>Reports what it plans to do and how it went at each step, then keeps going without waiting for approval</li>
+        </ul>
+        <div class="chips">
+          <span>Environment setup</span><span>Collection</span><span>Deduplication</span><span>Pre-labeling with a local model</span><span>Sample selection</span><span>Dataset building</span><span>Training</span><span>Evaluation</span><span>Iteration</span>
+        </div>
+      </div>
+    </div>
+    <div class="privacy">
+      <h3>When privacy or risk comes up, the AI warns you once, then defaults to the safer option</h3>
+      <div class="chips">
+        <span>Footage stays on your machine by default</span>
+        <span>Frames with people in them are not shared</span>
+        <span>Passwords and keys stay out of code and git</span>
+        <span>It tells you before deleting any data</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- QUICK START -->
+<section id="start" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">Quick start</p>
+      <h2>Get started in three steps</h2>
+    </div>
+    <div class="qs">
+      <div class="card">
+        <h3>Open this repo in an AI coding assistant</h3>
+        <p>Clone <a href="https://github.com/Kwongfei/ai-native-detector">Kwongfei/ai-native-detector</a> and open it in Cursor, Claude Code or a similar tool.</p>
+      </div>
+      <div class="card">
+        <h3>Tell it what to detect</h3>
+        <p>For example: “I want to detect the cat in my camera.”</p>
+      </div>
+      <div class="card">
+        <h3>Confirm the output spec, then let it run</h3>
+        <p>It first asks where the footage comes from, what hardware you have, and where the model will be used. Once you confirm the output spec, it carries on by itself.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- REPO -->
+<section id="repo">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">What’s in the repo</p>
+      <h2>The core is a workflow written for an AI to read</h2>
+      <p>Users run it through an AI assistant too, and the AI writes most of the code as it follows the steps. So the repo doesn’t pile up small scripts that are hard to reuse.</p>
+    </div>
+    <div class="files">
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/AGENTS.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">AGENTS.md</span><p>The full workflow for the AI to read. This is the core.</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/technical-note.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">docs/technical-note.md</span><p>Why fine-tune on your own scene, how the versions progressed on one test set, and roughly how much data you need.</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/output_spec.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">docs/output_spec.md</span><p>A template for the output spec written after the setup questions.</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/blob/main/STATUS.md">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6"/></svg>
+        <div><span class="path">STATUS.md</span><p>Progress. If you switch conversations or AI tools, pick up from here.</p></div>
+      </a>
+      <a class="file" href="https://github.com/Kwongfei/ai-native-detector/tree/main/tools">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+        <div><span class="path">tools/<span class="badge">Placeholder, not added yet</span></span><p>Planned: config check, deduplication, data-leakage check, evaluation comparison, labeling page, and a YOLO training script.</p></div>
+      </a>
+      <div class="file">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+        <div><span class="path">private/</span><p>Your own images, videos and weights. Never committed to git.</p></div>
+      </div>
+    </div>
+    <p class="note">By default you get a detection model: whether the target is there, and where. Behavior analysis, counting entries and exits in a zone, and other detection or analysis tasks can be built on the same workflow.</p>
+  </div>
+</section>
+
+<!-- LICENSE -->
+<section id="license" class="alt">
+  <div class="wrap">
+    <div class="sec-head">
+      <p class="kicker">License</p>
+      <h2>Documentation and workflow: MIT</h2>
+    </div>
+    <div class="license">
+      <div class="card">
+        <h3>This repo</h3>
+        <p>The documentation and workflow in this repo are released under the <a href="https://github.com/Kwongfei/ai-native-detector/blob/main/LICENSE">MIT License</a>.</p>
+      </div>
+      <div class="card">
+        <h3>Ultralytics YOLO</h3>
+        <p>If you use Ultralytics YOLO code, models or fine-tuned weights, you must comply with AGPL-3.0 or buy an official commercial license.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <div>ai-native-detector · A workflow for local, scene-specific detectors</div>
+    <div class="fl">
+      <a href="https://github.com/Kwongfei/ai-native-detector">Repo</a>
+      <a href="https://github.com/Kwongfei/ai-native-detector/blob/main/docs/technical-note.md">Technical note</a>
+      <a href="https://github.com/Kwongfei">GitHub @Kwongfei</a>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>

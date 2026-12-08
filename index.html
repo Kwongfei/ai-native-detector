@@ -6,6 +6,9 @@
 <title>ai-native-detector · 本地专用检测模型框架</title>
 <meta name="description" content="把仓库交给 AI 编程助手，说一句「我要检测 X」，AI 按 AGENTS.md 的流程帮你训出一个本地能用的专用检测模型。">
 <meta name="color-scheme" content="light">
+<link rel="alternate" hreflang="zh-CN" href="https://kwongfei.github.io/ai-native-detector/">
+<link rel="alternate" hreflang="en" href="https://kwongfei.github.io/ai-native-detector/en/">
+<link rel="alternate" hreflang="x-default" href="https://kwongfei.github.io/ai-native-detector/">
 <style>
   :root {
     --bg: #faf9f6;
@@ -46,6 +49,13 @@
   .nav-links a { color: var(--muted); text-decoration: none; }
   .nav-links a:hover { color: var(--ink); }
   .nav-links .gh { color: var(--ink); font-weight: 600; display: inline-flex; gap: 6px; align-items: center; }
+
+  /* language switch */
+  .lang-switch { display: inline-flex; align-items: center; border: 1px solid #d6d2c8; border-radius: 999px; padding: 2px; background: var(--surface); font-size: 13.5px; font-weight: 600; line-height: 1; }
+  .lang-switch a, .lang-switch span { padding: 6px 10px; border-radius: 999px; text-decoration: none; color: var(--muted); white-space: nowrap; }
+  .lang-switch a:hover { color: var(--ink); background: #f1efe9; }
+  .lang-switch [aria-current="page"] { background: var(--ink); color: #fff; }
+  .nav-right { display: flex; align-items: center; gap: 18px; }
 
   /* buttons */
   .btn { display: inline-flex; align-items: center; gap: 8px; padding: 12px 22px; border-radius: 12px; font-weight: 600; font-size: 16px;
@@ -215,6 +225,7 @@
     body { font-size: 16px; }
     .wrap { padding: 0 18px; }
     .nav-links a:not(.gh) { display: none; }
+    .nav-right { gap: 12px; }
     .hero { padding: 40px 0 8px; }
     section { padding: 56px 0; }
     .stats, .pain-grid, .qs, .roles, .license, .files { grid-template-columns: 1fr; }
@@ -250,6 +261,7 @@
       <span class="dot" aria-hidden="true"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.2" fill="#fff"/></svg></span>
       ai-native-detector
     </a>
+    <div class="nav-right">
     <nav class="nav-links" aria-label="页面导航">
       <a href="#pain">问题</a>
       <a href="#results">结果</a>
@@ -260,6 +272,11 @@
         GitHub
       </a>
     </nav>
+      <div class="lang-switch" role="group" aria-label="语言 / Language">
+        <span aria-current="page" lang="zh-CN">中文</span>
+        <a href="en/" lang="en" hreflang="en">EN</a>
+      </div>
+    </div>
   </div>
 </header>
 
